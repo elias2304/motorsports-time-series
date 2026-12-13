@@ -1,0 +1,51 @@
+Formula_1:
+  - Formula_One
+  - Max_Verstappen
+  - Lewis_Hamilton
+  - Scuderia_Ferrari
+  - McLaren
+  - Red_Bull_Racing
+
+Dakar_Rally:
+  - Dakar_Rally
+  - Nasser_Al-Attiyah
+  - Sébastien_Loeb
+  - Toby_Price
+  - Ricky_Brabec
+
+
+WRC:
+  - World_Rally_Championship
+  - Monte_Carlo_Rally
+  - Thierry_Neuville
+  - Kalle_Rovanperä
+  - Sébastien_Ogier
+  - Toyota_Gazoo_Racing_WRT
+  - Hyundai_Motorsport
+
+
+MotoGP:
+  - Grand_Prix_motorcycle_racing
+  - Francesco_Bagnaia
+  - Jorge_Martín
+  - Marc_Márquez
+  - Ducati_Corse
+  - Yamaha_Motor_Racing
+
+
+NASCAR:
+  - NASCAR
+  - NASCAR_Cup_Series
+  - Daytona_500
+  - Kyle_Larson
+  - Chase_Elliott
+  - Hendrick_Motorsports
+
+
+IndyCar:
+  - IndyCar_Series
+  - Indianapolis_500
+  - Álex_Palou
+  - Scott_Dixon
+  - Team_Penske
+  - Chip_Ganassi_Racing

@@ -43,10 +43,10 @@ flowchart LR
 
 ## 2. Project Directory Structure & Ownership Map
 
-Create the following structure inside `tis/projects/`:
+Create the following structure inside motorsports-time-series:
 
 ```text
-tis/projects/
+motorsports-time-series/
 ├── IMPLEMENTATION_STRATEGY.md          # This document
 ├── config/
 │   ├── topics.yaml                     # [Shared - Phase 0] Topic -> Wikipedia article list
