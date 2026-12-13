@@ -2,4 +2,7 @@
 name = "motorsports-time-series"
 version = "0.1.0"
 requires-python = ">=3.14"
-dependencies = []
+dependencies = [
+    "ipykernel>=7.4.0",
+    "polars>=2.2.0",
+]
