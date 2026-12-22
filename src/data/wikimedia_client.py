@@ -28,7 +28,11 @@ DEFAULT_USER_AGENT = (
 MEDIAWIKI_API = "https://en.wikipedia.org/w/api.php"
 PAGEVIEWS_API = (
     "https://wikimedia.org/api/rest_v1/metrics/pageviews/per-article/"
-    "en.wikipedia/all-access/user/{article}/daily/{start}/{end}"
+    "en.wikipedia/{access}/user/{article}/daily/{start}/{end}"
+)
+EDITS_API = (
+    "https://wikimedia.org/api/rest_v1/metrics/edits/per-page/"
+    "en.wikipedia/{article}/user/daily/{start}/{end}"
 )
 
 
@@ -237,19 +241,91 @@ class WikimediaClient:
         article_slug: str,
         start: dt.date,
         end: dt.date,
+        access: str = "all-access",
     ) -> dict[dt.date, float]:
-        """Fetch daily human pageviews (en.wikipedia, all-access, user agent)."""
+        """Fetch daily human pageviews (en.wikipedia, user agent) for a given access type.
+
+        Parameters
+        ----------
+        access : str
+            One of ``"all-access"``, ``"desktop"``, ``"mobile-web"``, ``"mobile-app"``.
+        """
         slug = article_slug.replace(" ", "_")
         start_s = start.strftime("%Y%m%d")
         end_s = end.strftime("%Y%m%d")
         url = PAGEVIEWS_API.format(
+            access=access,
             article=urllib.parse.quote(slug, safe=""),
             start=start_s,
             end=end_s,
         )
-        cache_key = f"{slug}_{start_s}_{end_s}"
+        # Preserve original cache key for all-access so existing cache files hit directly.
+        cache_key = f"{slug}_{start_s}_{end_s}" if access == "all-access" else f"{access}_{slug}_{start_s}_{end_s}"
         payload = self._get_json(url, namespace="pageviews", cache_key=cache_key)
         return {
             dt.datetime.strptime(item["timestamp"][:8], "%Y%m%d").date(): float(item["views"])
             for item in payload.get("items", [])
         }
+
+    def get_edits_daily(
+        self,
+        article_slug: str,
+        start: dt.date,
+        end: dt.date,
+    ) -> dict[dt.date, float]:
+        """Fetch daily human edit counts (en.wikipedia, editor-type=user)."""
+        slug = article_slug.replace(" ", "_")
+        start_s = start.strftime("%Y%m%d")
+        end_s = end.strftime("%Y%m%d")
+        url = EDITS_API.format(
+            article=urllib.parse.quote(slug, safe=""),
+            start=start_s,
+            end=end_s,
+        )
+        cache_key = f"edits_{slug}_{start_s}_{end_s}"
+        payload = self._get_json(url, namespace="edits", cache_key=cache_key)
+        out: dict[dt.date, float] = {}
+        for item in payload.get("items", []):
+            results = item.get("results")
+            if isinstance(results, list):
+                for row in results:
+                    ts = row.get("timestamp", "")
+                    if len(ts) >= 10 and "-" in ts[:10]:
+                        day = dt.date.fromisoformat(ts[:10])
+                    elif len(ts) >= 8:
+                        day = dt.datetime.strptime(ts[:8], "%Y%m%d").date()
+                    else:
+                        continue
+                    out[day] = float(row.get("edits", 0.0))
+            elif "timestamp" in item and "edits" in item:
+                ts = item["timestamp"]
+                day = (
+                    dt.date.fromisoformat(ts[:10])
+                    if (len(ts) >= 10 and "-" in ts[:10])
+                    else dt.datetime.strptime(ts[:8], "%Y%m%d").date()
+                )
+                out[day] = float(item["edits"])
+        return out
+
+    def get_page_html(self, title: str, namespace: str = "season_pages") -> str | None:
+        """Fetch parsed HTML of a Wikipedia page via MediaWiki action=parse API."""
+        full_params = {
+            "action": "parse",
+            "page": title.replace(" ", "_"),
+            "prop": "text",
+            "redirects": "1",
+            "format": "json",
+            "formatversion": "2",
+        }
+        encoded = urllib.parse.urlencode(sorted(full_params.items()))
+        url = f"{MEDIAWIKI_API}?{encoded}"
+        payload = self._get_json(url, namespace=namespace, cache_key=encoded)
+        if "error" in payload:
+            return None
+        parse_obj = payload.get("parse", {})
+        text = parse_obj.get("text")
+        return text if isinstance(text, str) else None
+
+    def get_json_external(self, url: str, namespace: str = "external", cache_key: str | None = None) -> dict[str, Any]:
+        """Fetch an external JSON endpoint (e.g. Jolpica-F1) with throttling, retries, and caching."""
+        return self._get_json(url, namespace=namespace, cache_key=cache_key or url)
