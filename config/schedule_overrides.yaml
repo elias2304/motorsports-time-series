@@ -1,0 +1,14 @@
+# Manual schedule overrides applied on top of data/raw/race_schedules.csv.
+# Keeps re-running scripts/fetch_schedules.py safe without losing manual fixes.
+#
+# Structure:
+#   replace_seasons:  # optional: [{unique_id, season}] -> drop scraped rows for that (unique_id, season) before applying `add`
+#   remove:           # optional: [{unique_id, season, race_date}] -> drop specific erroneous scraped rows
+#   add:              # optional: list of event rows matching race_schedules.csv schema:
+#                     #   unique_id, season, round, event_name, start_date, race_date, country, is_flagship, source
+
+replace_seasons: []
+
+remove: []
+
+add: []

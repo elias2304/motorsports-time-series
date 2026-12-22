@@ -1,0 +1,258 @@
+# Static series metadata, Wikipedia season-page patterns, and flagship event keywords
+# for all 18 canonical motorsport series in config/topics.yaml.
+
+series:
+  Grand_Prix_motorcycle_racing:
+    discipline: motorcycle
+    primary_market: GLOBAL
+    holiday_countries: ["US", "GB", "DE"]
+    is_feeder_series: 0
+    parent_series: ""
+    season_page_pattern: "{year}_MotoGP_World_Championship"
+    default_country: ""
+    weekend_lead_days: 2
+    flagship_keywords:
+      - "Italian"
+      - "Mugello"
+      - "Dutch"
+      - "Assen"
+
+  Formula_One:
+    discipline: open_wheel
+    primary_market: GLOBAL
+    holiday_countries: ["US", "GB", "DE"]
+    is_feeder_series: 0
+    parent_series: ""
+    season_page_pattern: "{year}_Formula_One_World_Championship"
+    default_country: ""
+    weekend_lead_days: 2
+    flagship_keywords:
+      - "Monaco"
+      - "British"
+      - "Silverstone"
+      - "Italian"
+      - "Monza"
+
+  FIA_World_Endurance_Championship:
+    discipline: endurance_gt
+    primary_market: GLOBAL
+    holiday_countries: ["US", "GB", "DE"]
+    is_feeder_series: 0
+    parent_series: ""
+    season_page_pattern: "{year}_FIA_World_Endurance_Championship"
+    default_country: ""
+    weekend_lead_days: 2
+    flagship_keywords:
+      - "Le Mans"
+
+  NASCAR_Cup_Series:
+    discipline: stock_car
+    primary_market: US
+    holiday_countries: ["US"]
+    is_feeder_series: 0
+    parent_series: ""
+    season_page_pattern: "{year}_NASCAR_Cup_Series"
+    default_country: "United States"
+    weekend_lead_days: 2
+    flagship_keywords:
+      - "Daytona 500"
+      - "Coca-Cola 600"
+      - "Southern 500"
+      - "Brickyard 400"
+
+  World_Rally_Championship:
+    discipline: rally
+    primary_market: GLOBAL
+    holiday_countries: ["US", "GB", "DE"]
+    is_feeder_series: 0
+    parent_series: ""
+    season_page_pattern: "{year}_World_Rally_Championship"
+    default_country: ""
+    weekend_lead_days: 3
+    flagship_keywords:
+      - "Monte Carlo"
+      - "Monte-Carlo"
+      - "Finland"
+      - "Safari"
+
+  Formula_E:
+    discipline: open_wheel
+    primary_market: GLOBAL
+    holiday_countries: ["US", "GB", "DE"]
+    is_feeder_series: 0
+    parent_series: ""
+    # Split-year season pages on Wikipedia (e.g. 2025–26_Formula_E_World_Championship)
+    season_page_pattern: "{prev_year}–{year_short}_Formula_E_World_Championship"
+    split_year_season: true
+    default_country: ""
+    weekend_lead_days: 1
+    flagship_keywords:
+      - "Monaco"
+      - "London"
+
+  IndyCar_Series:
+    discipline: open_wheel
+    primary_market: US
+    holiday_countries: ["US"]
+    is_feeder_series: 0
+    parent_series: ""
+    season_page_pattern: "{year}_IndyCar_Series"
+    default_country: "United States"
+    weekend_lead_days: 2
+    flagship_keywords:
+      - "Indianapolis 500"
+      - "Indy 500"
+      - "Long Beach"
+
+  IMSA_SportsCar_Championship:
+    discipline: endurance_gt
+    primary_market: US
+    holiday_countries: ["US"]
+    is_feeder_series: 0
+    parent_series: ""
+    season_page_pattern: "{year}_IMSA_SportsCar_Championship"
+    default_country: "United States"
+    weekend_lead_days: 2
+    flagship_keywords:
+      - "24 Hours of Daytona"
+      - "Rolex 24"
+      - "12 Hours of Sebring"
+      - "Petit Le Mans"
+
+  Super_GT:
+    discipline: endurance_gt
+    primary_market: JP
+    holiday_countries: ["JP"]
+    is_feeder_series: 0
+    parent_series: ""
+    season_page_pattern: "{year}_Super_GT_Series"
+    default_country: "Japan"
+    weekend_lead_days: 1
+    flagship_keywords:
+      - "Fuji"
+      - "Suzuka"
+
+  Supercars_Championship:
+    discipline: touring_car
+    primary_market: AU
+    holiday_countries: ["AU"]
+    is_feeder_series: 0
+    parent_series: ""
+    season_page_pattern: "{year}_Supercars_Championship"
+    default_country: "Australia"
+    weekend_lead_days: 2
+    flagship_keywords:
+      - "Bathurst 1000"
+      - "Adelaide 500"
+
+  Superbike_World_Championship:
+    discipline: motorcycle
+    primary_market: EU
+    holiday_countries: ["GB", "DE", "IT", "ES"]
+    is_feeder_series: 0
+    parent_series: ""
+    season_page_pattern: "{year}_Superbike_World_Championship"
+    default_country: ""
+    weekend_lead_days: 2
+    flagship_keywords:
+      - "Phillip Island"
+      - "Assen"
+      - "Donington"
+
+  Deutsche_Tourenwagen_Masters:
+    discipline: touring_car
+    primary_market: EU
+    holiday_countries: ["DE", "AT"]
+    is_feeder_series: 0
+    parent_series: ""
+    season_page_pattern: "{year}_Deutsche_Tourenwagen_Masters"
+    default_country: "Germany"
+    weekend_lead_days: 2
+    flagship_keywords:
+      - "Norisring"
+      - "Hockenheim"
+      - "Nürburgring"
+
+  FIA_Formula_2_Championship:
+    discipline: open_wheel
+    primary_market: GLOBAL
+    holiday_countries: ["US", "GB", "DE"]
+    is_feeder_series: 1
+    parent_series: "Formula_One"
+    season_page_pattern: "{year}_Formula_2_Championship"
+    default_country: ""
+    weekend_lead_days: 2
+    flagship_keywords:
+      - "Monaco"
+      - "Silverstone"
+      - "Monza"
+
+  Super_Formula_Championship:
+    discipline: open_wheel
+    primary_market: JP
+    holiday_countries: ["JP"]
+    is_feeder_series: 0
+    parent_series: ""
+    season_page_pattern: "{year}_Super_Formula_Championship"
+    default_country: "Japan"
+    weekend_lead_days: 1
+    flagship_keywords:
+      - "Suzuka"
+      - "Fuji"
+
+  FIA_Formula_3_Championship:
+    discipline: open_wheel
+    primary_market: GLOBAL
+    holiday_countries: ["US", "GB", "DE"]
+    is_feeder_series: 1
+    parent_series: "Formula_One"
+    season_page_pattern: "{year}_FIA_Formula_3_Championship"
+    default_country: ""
+    weekend_lead_days: 2
+    flagship_keywords:
+      - "Monaco"
+      - "Silverstone"
+      - "Monza"
+
+  British_Touring_Car_Championship:
+    discipline: touring_car
+    primary_market: UK
+    holiday_countries: ["GB"]
+    is_feeder_series: 0
+    parent_series: ""
+    season_page_pattern: "{year}_British_Touring_Car_Championship"
+    default_country: "United Kingdom"
+    weekend_lead_days: 1
+    flagship_keywords:
+      - "Brands Hatch"
+      - "Silverstone"
+      - "Donington"
+
+  GT_World_Challenge_Europe:
+    discipline: endurance_gt
+    primary_market: EU
+    holiday_countries: ["GB", "DE", "FR", "IT", "BE"]
+    is_feeder_series: 0
+    parent_series: ""
+    season_page_pattern: "{year}_GT_World_Challenge_Europe"
+    season_page_fallbacks:
+      - "{year}_GT_World_Challenge_Europe_Endurance_Cup"
+      - "{year}_GT_World_Challenge_Europe_Sprint_Cup"
+    default_country: "Belgium"
+    weekend_lead_days: 2
+    flagship_keywords:
+      - "24 Hours of Spa"
+      - "Spa"
+
+  ARCA_Menards_Series:
+    discipline: stock_car
+    primary_market: US
+    holiday_countries: ["US"]
+    is_feeder_series: 1
+    parent_series: "NASCAR_Cup_Series"
+    season_page_pattern: "{year}_ARCA_Menards_Series"
+    default_country: "United States"
+    weekend_lead_days: 1
+    flagship_keywords:
+      - "Daytona"
+      - "Talladega"

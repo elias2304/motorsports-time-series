@@ -1,0 +1,211 @@
+# Scheduled pre-season testing windows, launch events, and documentary releases
+# known in advance (future exogenous: is_preseason_or_launch).
+# Each entry spans [start_date, end_date] inclusive.
+
+media_and_preseason_events:
+  # --- Formula One: Drive to Survive (Netflix) & Official Pre-Season Testing ---
+  - unique_id: Formula_One
+    name: "F1 Barcelona Pre-Season Shakedown 2022"
+    start_date: "2022-02-23"
+    end_date: "2022-02-25"
+    category: preseason_test
+  - unique_id: Formula_One
+    name: "F1 Bahrain Pre-Season Test 2022"
+    start_date: "2022-03-10"
+    end_date: "2022-03-12"
+    category: preseason_test
+  - unique_id: Formula_One
+    name: "Drive to Survive Season 4 Release"
+    start_date: "2022-03-11"
+    end_date: "2022-03-13"
+    category: documentary
+
+  - unique_id: Formula_One
+    name: "F1 Bahrain Pre-Season Test 2023"
+    start_date: "2023-02-23"
+    end_date: "2023-02-25"
+    category: preseason_test
+  - unique_id: Formula_One
+    name: "Drive to Survive Season 5 Release"
+    start_date: "2023-02-24"
+    end_date: "2023-02-26"
+    category: documentary
+
+  - unique_id: Formula_One
+    name: "F1 Bahrain Pre-Season Test 2024"
+    start_date: "2024-02-21"
+    end_date: "2024-02-23"
+    category: preseason_test
+  - unique_id: Formula_One
+    name: "Drive to Survive Season 6 Release"
+    start_date: "2024-02-23"
+    end_date: "2024-02-25"
+    category: documentary
+
+  - unique_id: Formula_One
+    name: "F1 75 Live Season Launch"
+    start_date: "2025-02-18"
+    end_date: "2025-02-18"
+    category: launch
+  - unique_id: Formula_One
+    name: "F1 Bahrain Pre-Season Test 2025"
+    start_date: "2025-02-26"
+    end_date: "2025-02-28"
+    category: preseason_test
+  - unique_id: Formula_One
+    name: "Drive to Survive Season 7 Release"
+    start_date: "2025-03-07"
+    end_date: "2025-03-09"
+    category: documentary
+
+  - unique_id: Formula_One
+    name: "F1 Barcelona Pre-Season Test 2026"
+    start_date: "2026-01-26"
+    end_date: "2026-01-30"
+    category: preseason_test
+  - unique_id: Formula_One
+    name: "F1 Bahrain Pre-Season Test 1 2026"
+    start_date: "2026-02-11"
+    end_date: "2026-02-13"
+    category: preseason_test
+  - unique_id: Formula_One
+    name: "F1 Bahrain Pre-Season Test 2 2026"
+    start_date: "2026-02-18"
+    end_date: "2026-02-20"
+    category: preseason_test
+  - unique_id: Formula_One
+    name: "Drive to Survive Season 8 Release"
+    start_date: "2026-02-27"
+    end_date: "2026-03-01"
+    category: documentary
+
+  - unique_id: Formula_One
+    name: "F1 Bahrain Pre-Season Test 2027"
+    start_date: "2027-02-17"
+    end_date: "2027-02-19"
+    category: preseason_test
+
+  # --- IMSA: Roar Before the Rolex 24 (Annual Jan Pre-Season Test) ---
+  - unique_id: IMSA_SportsCar_Championship
+    name: "Roar Before the Rolex 24 2022"
+    start_date: "2022-01-21"
+    end_date: "2022-01-23"
+    category: preseason_test
+  - unique_id: IMSA_SportsCar_Championship
+    name: "Roar Before the Rolex 24 2023"
+    start_date: "2023-01-20"
+    end_date: "2023-01-22"
+    category: preseason_test
+  - unique_id: IMSA_SportsCar_Championship
+    name: "Roar Before the Rolex 24 2024"
+    start_date: "2024-01-19"
+    end_date: "2024-01-21"
+    category: preseason_test
+  - unique_id: IMSA_SportsCar_Championship
+    name: "Roar Before the Rolex 24 2025"
+    start_date: "2025-01-17"
+    end_date: "2025-01-19"
+    category: preseason_test
+  - unique_id: IMSA_SportsCar_Championship
+    name: "Roar Before the Rolex 24 2026"
+    start_date: "2026-01-16"
+    end_date: "2026-01-18"
+    category: preseason_test
+  - unique_id: IMSA_SportsCar_Championship
+    name: "Roar Before the Rolex 24 2027"
+    start_date: "2027-01-22"
+    end_date: "2027-01-24"
+    category: preseason_test
+
+  # --- MotoGP: Sepang Pre-Season Test & Documentary ---
+  - unique_id: Grand_Prix_motorcycle_racing
+    name: "MotoGP Sepang Test 2022"
+    start_date: "2022-02-05"
+    end_date: "2022-02-06"
+    category: preseason_test
+  - unique_id: Grand_Prix_motorcycle_racing
+    name: "MotoGP Unlimited Release"
+    start_date: "2022-03-14"
+    end_date: "2022-03-16"
+    category: documentary
+  - unique_id: Grand_Prix_motorcycle_racing
+    name: "MotoGP Sepang Test 2023"
+    start_date: "2023-02-10"
+    end_date: "2023-02-12"
+    category: preseason_test
+  - unique_id: Grand_Prix_motorcycle_racing
+    name: "MotoGP Sepang Test 2024"
+    start_date: "2024-02-06"
+    end_date: "2024-02-08"
+    category: preseason_test
+  - unique_id: Grand_Prix_motorcycle_racing
+    name: "MotoGP Sepang Test 2025"
+    start_date: "2025-02-05"
+    end_date: "2025-02-07"
+    category: preseason_test
+  - unique_id: Grand_Prix_motorcycle_racing
+    name: "MotoGP Sepang Test 2026"
+    start_date: "2026-02-03"
+    end_date: "2026-02-05"
+    category: preseason_test
+  - unique_id: Grand_Prix_motorcycle_racing
+    name: "MotoGP Sepang Test 2027"
+    start_date: "2027-02-02"
+    end_date: "2027-02-04"
+    category: preseason_test
+
+  # --- NASCAR: Full Speed Documentary & Busch Light Clash ---
+  - unique_id: NASCAR_Cup_Series
+    name: "NASCAR: Full Speed Season 1 Release"
+    start_date: "2024-01-30"
+    end_date: "2024-02-01"
+    category: documentary
+  - unique_id: NASCAR_Cup_Series
+    name: "NASCAR: Full Speed Season 2 Release"
+    start_date: "2025-05-07"
+    end_date: "2025-05-09"
+    category: documentary
+
+  # --- IndyCar: 100 Days to Indy ---
+  - unique_id: IndyCar_Series
+    name: "100 Days to Indy Season 1 Premiere"
+    start_date: "2023-04-27"
+    end_date: "2023-04-29"
+    category: documentary
+  - unique_id: IndyCar_Series
+    name: "100 Days to Indy Season 2 Premiere"
+    start_date: "2024-04-26"
+    end_date: "2024-04-28"
+    category: documentary
+
+  # --- ARCA: Daytona Pre-Race Practice (Annual Jan Test) ---
+  - unique_id: ARCA_Menards_Series
+    name: "ARCA Daytona Pre-Race Practice 2022"
+    start_date: "2022-01-14"
+    end_date: "2022-01-15"
+    category: preseason_test
+  - unique_id: ARCA_Menards_Series
+    name: "ARCA Daytona Pre-Race Practice 2023"
+    start_date: "2023-01-13"
+    end_date: "2023-01-14"
+    category: preseason_test
+  - unique_id: ARCA_Menards_Series
+    name: "ARCA Daytona Pre-Race Practice 2024"
+    start_date: "2024-01-12"
+    end_date: "2024-01-13"
+    category: preseason_test
+  - unique_id: ARCA_Menards_Series
+    name: "ARCA Daytona Pre-Race Practice 2025"
+    start_date: "2025-01-09"
+    end_date: "2025-01-11"
+    category: preseason_test
+  - unique_id: ARCA_Menards_Series
+    name: "ARCA Daytona Pre-Race Practice 2026"
+    start_date: "2026-01-09"
+    end_date: "2026-01-10"
+    category: preseason_test
+  - unique_id: ARCA_Menards_Series
+    name: "ARCA Daytona Pre-Race Practice 2027"
+    start_date: "2027-01-08"
+    end_date: "2027-01-09"
+    category: preseason_test

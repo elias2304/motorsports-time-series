@@ -49,13 +49,12 @@ Create the following structure inside motorsports-time-series:
 motorsports-time-series/
 ├── IMPLEMENTATION_STRATEGY.md          # This document
 ├── config/
-│   ├── topics.yaml                     # [Shared - Phase 0] Topic -> Wikipedia article list
+│   ├── topics.yaml                     # [Shared - Phase 0] Selected motorsport series (canonical Wikipedia slugs)
 │   └── splits.yaml                     # [Shared - Phase 0] Backtest cutoffs, horizon, live cutoff
 ├── data/
 │   ├── raw/                            # [Track A] Cached Wikimedia API responses (gitignored)
 │   ├── processed/
 │   │   ├── pageviews_long.parquet      # [Track A] Master clean dataset (Nixtla-compatible)
-│   │   ├── topic_views_long.parquet    # [Track A] Pre-aggregated topic-level series
 │   │   └── events_calendar.parquet     # [Track A] Motorsport race/event exogenous flags
 │   └── sample/
 │       └── pageviews_sample.parquet    # [Phase 0] Small sample to unblock Tracks B & C
@@ -64,7 +63,7 @@ motorsports-time-series/
 │   ├── schemas.py                      # [Shared - Phase 0] Column constants & schema validator
 │   ├── data/                           # [Track A]
 │   │   ├── wikimedia_client.py         # REST API fetcher with retry, rate-limit & caching
-│   │   ├── preprocess.py               # Cleaning, missing-day imputation, topic aggregation
+│   │   ├── preprocess.py               # Cleaning & missing-day imputation
 │   │   └── events.py                   # Motorsport calendar & exogenous feature builder
 │   ├── models/
 │   │   ├── baselines.py                # [Track B] Naive, SeasonalNaive, MovingAverage
@@ -101,29 +100,15 @@ motorsports-time-series/
 
 ## 3. Shared Contracts (Freeze in Phase 0)
 
-### 3.1 Topic & Article Taxonomy (`config/topics.yaml`)
-Because the live verification happens in **January 2027** (off-season for some series, peak season for others), select **6–8 motorsport topics** with **8–12 Wikipedia articles per topic** (~60–90 daily time series total) covering both **year-round high-volume topics** and **January-active topics**:
-
-| Topic | Role in Jan 2027 | Example Wikipedia Articles (`en.wikipedia`) |
-| :--- | :--- | :--- |
-| `Formula_1` | High baseline + pre-season/launch buzz | `Formula_One`, `2027_Formula_One_World_Championship`, `Max_Verstappen`, `Lewis_Hamilton`, `Scuderia_Ferrari`, `McLaren`, `Mercedes-Benz_in_Formula_One`, `Red_Bull_Racing` |
-| `Dakar_Rally` | **Major January spike** | `Dakar_Rally`, `2027_Dakar_Rally`, `Nasser_Al-Attiyah`, `Carlos_Sainz_Sr.`, `Sébastien_Loeb`, `Toby_Price`, `Ricky_Brabec` |
-| `WRC` | **Late-Jan Monte Carlo Rally spike** | `World_Rally_Championship`, `Monte_Carlo_Rally`, `Thierry_Neuville`, `Kalle_Rovanperä`, `Sébastien_Ogier`, `Toyota_Gazoo_Racing_WRT`, `Hyundai_Motorsport` |
-| `Endurance_IMSA` | **Late-Jan 24h of Daytona spike** | `FIA_World_Endurance_Championship`, `24_Hours_of_Daytona`, `24_Hours_of_Le_Mans`, `IMSA_SportsCar_Championship`, `Porsche_Penske_Motorsport`, `Ferrari_499P` |
-| `Formula_E` | **Winter/Jan race calendar** | `Formula_E`, `Pascal_Wehrlein`, `Mitch_Evans`, `Nick_Cassidy`, `Jaguar_TCS_Racing`, `TAG_Heuer_Porsche_Formula_E_Team` |
-| `MotoGP` | High baseline + winter testing | `Grand_Prix_motorcycle_racing`, `Marc_Márquez`, `Francesco_Bagnaia`, `Jorge_Martín`, `Ducati_Corse`, `Yamaha_Motor_Racing` |
-| `NASCAR` | High US baseline + pre-Daytona 500 | `NASCAR`, `NASCAR_Cup_Series`, `Daytona_500`, `Kyle_Larson`, `Chase_Elliott`, `Hendrick_Motorsports` |
-| `IndyCar` | Baseline comparison | `IndyCar_Series`, `Indianapolis_500`, `Álex_Palou`, `Scott_Dixon`, `Team_Penske`, `Chip_Ganassi_Racing` |
-
-> **Tip:** Avoid relying *only* on newly created `2027_*` pages that have short histories; anchor each topic on persistent entities (championship, iconic races, teams, drivers) with 3–5 years of daily history (`2022-01-01` to present).
+### 3.1 Topic Selection (`config/topics.yaml`)
+Each motorsport series is represented directly by its **single canonical English Wikipedia article** (no subtopics or related-entity aggregation, avoiding cross-series misattribution and brand-traffic contamination). All commercially viable series passing the objective filters (`coverage >= 95%`, `median_daily_views_365d >= 200`) are included by `scripts/select_topics.py` following `strategies/DATA_FETCHING_STRATEGY.md`.
 
 ### 3.2 Input Data Contract (`data/processed/pageviews_long.parquet`)
 Matches the `statsforecast` / `neuralforecast` / `polars` conventions used in `tis/hw1`–`hw6`:
 
 | Column | Type | Description |
 | :--- | :--- | :--- |
-| `unique_id` | `str` | Exact Wikipedia article title (e.g., `Formula_One`) |
-| `topic` | `str` | Parent motorsport topic (e.g., `Formula_1`) |
+| `unique_id` | `str` | Canonical Wikipedia series slug (e.g., `Formula_One`) |
 | `ds` | `date` / `datetime64[ns]` | Calendar date (daily, gap-free) |
 | `y` | `float64` | Daily human pageviews (`agent=user`, `access=all-access`) |
 
@@ -131,9 +116,9 @@ Matches the `statsforecast` / `neuralforecast` / `polars` conventions used in `t
 
 | Column | Type | Description |
 | :--- | :--- | :--- |
-| `topic` | `str` | Motorsport topic |
+| `unique_id` | `str` | Canonical Wikipedia series slug |
 | `ds` | `date` | Calendar date |
-| `is_race_day` | `int8` | `1` if a major race/stage for this topic occurs on `ds` |
+| `is_race_day` | `int8` | `1` if a major race/stage for this series occurs on `ds` |
 | `is_race_weekend` | `int8` | `1` for Fri–Sun of a race event (or full rally window) |
 | `days_to_next_event` | `int16` | Countdown days to next scheduled event (capped, e.g., at 30) |
 
@@ -142,9 +127,7 @@ Matches the `statsforecast` / `neuralforecast` / `polars` conventions used in `t
 
 | Column | Type | Description |
 | :--- | :--- | :--- |
-| `unique_id` | `str` | Article title (bottom level) or topic name (if direct topic model) |
-| `topic` | `str` | Parent topic |
-| `level` | `str` | `"article"` (bottom-up) or `"topic"` (direct) |
+| `unique_id` | `str` | Canonical Wikipedia series slug (e.g., `Formula_One`) |
 | `split` | `str` | `"backtest"` or `"live_jan2027"` |
 | `cutoff` | `date` | Last observed date used to fit/predict (`T_0`) |
 | `ds` | `date` | Forecast target date (`T_0 + 1` ... `T_0 + H`) |
@@ -173,26 +156,26 @@ The newspaper needs **~1 week preparation time**, so predictions must look **1 t
 All KPIs are computed automatically by Track C's `src/evaluation/kpi.py` from the standardized forecast files.
 
 ### 4.1 Editorial Business KPIs (Newspaper Decision Support)
-For each topic $k$ and target forecast window $W$ (e.g., Week 2: days $t+8 \dots t+14$, or full 14 days $t+1 \dots t+14$), aggregate bottom-level article predictions to topic level:
-$$\hat{V}_{k,W} = \sum_{i \in \text{topic } k} \sum_{d \in W} \hat{y}_{i,d}$$
+For each motorsport series $k$ and target forecast window $W$ (e.g., Week 2: days $t+8 \dots t+14$, or full 14 days $t+1 \dots t+14$), sum daily predictions over the window:
+$$\hat{V}_{k,W} = \sum_{d \in W} \hat{y}_{k,d}$$
 
-1. **Most Visited Topic (Volume KPI):**
-   - Rank topics by $\hat{V}_{k,W}$ (total predicted pageviews in window $W$).
-   - Answers: *"Which topic guarantees the largest baseline readership?"*
-2. **Most Increased Topic (Growth / Momentum KPI):**
+1. **Most Visited Series (Volume KPI):**
+   - Rank series by $\hat{V}_{k,W}$ (total predicted pageviews in window $W$).
+   - Answers: *"Which motorsport series guarantees the largest baseline readership?"*
+2. **Most Increased Series (Growth / Momentum KPI):**
    - Compare predicted future window $\hat{V}_{k,W}$ against the immediately preceding observed baseline window $B$ of equal length (e.g., last 7 or 14 days before `cutoff`):
    $$\text{Growth}_k = \frac{\hat{V}_{k,W} - V_{k,B}}{V_{k,B} + \epsilon} \times 100\%$$
-   - Answers: *"Which topic is surging right now and deserves a timely feature article?"*
+   - Answers: *"Which series is surging right now and deserves a timely feature article?"*
 3. **Editorial Priority Matrix (2×2 Quadrant):**
-   - Plot every topic on **Volume (x-axis)** vs. **Growth % (y-axis)** with P10–P90 uncertainty bars (Worst / Normal / Best case, matching `hw6`). Highlight the top-right quadrant ("High Volume + Rising Interest").
+   - Plot every series on **Volume (x-axis)** vs. **Growth % (y-axis)** with P10–P90 uncertainty bars (Worst / Normal / Best case, matching `hw6`). Highlight the top-right quadrant ("High Volume + Rising Interest").
 
 ### 4.2 Forecasting & Ranking Verification Metrics
-Evaluated at **both** Article level and Topic level (bottom-up aggregated):
+Evaluated directly at the motorsport series level:
 - **Point Accuracy:** MAE, RMSE, sMAPE, WAPE, and MASE (scaled against Seasonal Naive `m=7`).
 - **Probabilistic Accuracy (for quantile models):** Pinball Loss / 80% interval coverage (P10–P90).
 - **Decision / Ranking Accuracy (the true Business KPI test!):**
-  - **Spearman's $\rho$** between predicted topic ranks and actual topic ranks (for both Volume and Growth).
-  - **Top-3 Hit Rate:** Fraction of actual Top-3 topics correctly identified in the predicted Top-3.
+  - **Spearman's $\rho$** between predicted series ranks and actual series ranks (for both Volume and Growth).
+  - **Top-3 Hit Rate:** Fraction of actual Top-3 series correctly identified in the predicted Top-3.
 
 ---
 
@@ -209,8 +192,8 @@ Assign one track per team member (**Thomas Langsteiner**, **Elias Schweighuber**
      - Set a descriptive `User-Agent` header (required by Wikimedia API policy to avoid `403` blocks), implement rate-limiting (~10–20 req/s) and exponential backoff retries, and cache raw responses locally.
      - Pull daily history from `2022-01-01` to the latest available date.
   2. **Cleaning & Validation (`preprocess.py`):**
-     - Handle missing dates (fill explicit zeros vs. missing API days), verify URL-encoding / redirects (e.g., `Sébastien_Loeb`), check for API outage anomalies, and validate against `src/schemas.py`.
-     - Save `data/processed/pageviews_long.parquet` and `data/processed/topic_views_long.parquet`.
+     - Handle missing dates (fill explicit zeros vs. missing API days), verify URL-encoding / redirects, check for API outage anomalies, and validate against `src/schemas.py`.
+     - Save `data/processed/pageviews_long.parquet`.
   3. **Motorsport Event Calendar (`events.py`):**
      - Compile a clean calendar of major race weekends/events (2022–Jan 2027) for the selected topics (especially Dakar 2027, Monte Carlo 2027, Daytona 24h 2027, Formula E 2026/27).
      - Generate `data/processed/events_calendar.parquet`.
@@ -232,7 +215,7 @@ Assign one track per team member (**Thomas Langsteiner**, **Elias Schweighuber**
   3. **Foundation Model Benchmark (`foundation.py`, optional stretch):**
      - Zero-shot `Chronos` (`BaseChronosPipeline`, already installed/used in `hw6`) outputting P10 / P50 / P90 forecasts.
   4. **Notebook (`02_baselines_and_stat.ipynb`):**
-     - Compare local statistical models on both bottom-level (article) and direct topic-level series; document runtime, residual diagnostics, and failure cases (e.g., sudden event spikes).
+     - Compare local statistical models across all selected motorsport series; document runtime, residual diagnostics, and failure cases (e.g., sudden event spikes).
 - **Definition of Done:** All model forecast Parquet files generated for both `backtest` and `live_jan2027` splits, passing `src/schemas.py` validation.
 
 ### Track C: Global ML/DL Models, KPI Engine & Live Verification
@@ -241,17 +224,16 @@ Assign one track per team member (**Thomas Langsteiner**, **Elias Schweighuber**
 - **Key Tasks:**
   1. **Evaluation & KPI Engine (`src/evaluation/metrics.py`, `kpi.py`) — Build FIRST:**
      - Auto-load every `results/forecasts/*.parquet` file.
-     - Aggregate article-level forecasts bottom-up to topic level (`sum` per `topic`, `ds`, `cutoff`, `model`).
-     - Compute forecasting metrics (MAE, RMSE, sMAPE, MASE, WAPE) and Business KPIs (Volume rank, Growth % rank, Top-3 Hit Rate, Spearman's $\rho$).
+     - Compute forecasting metrics (MAE, RMSE, sMAPE, MASE, WAPE) and Business KPIs (Volume rank, Growth % rank, Top-3 Hit Rate, Spearman's $\rho$) across all motorsport series.
      - Building this first lets Tracks B and C immediately score their own models locally!
   2. **Global Tabular ML (`global_tabular.py` using `scikit-learn`):**
-     - Train global models across all motorsport articles jointly (`Ridge`, `HistGradientBoostingRegressor`) with `log1p(y)` target, lags (`1, 7, 14, 28, 364`), rolling means/stds, day-of-week/month cyclical features, topic one-hot/ordinal encoding, and Track A's exogenous race calendar features.
+     - Train global models across all motorsport series jointly (`Ridge`, `HistGradientBoostingRegressor`) with `log1p(y)` target, lags (`1, 7, 14, 28, 364`), rolling means/stds, day-of-week/month cyclical features, series one-hot/ordinal encoding, and Track A's exogenous race calendar features.
      - Use direct multi-horizon or recursive forecasting for `h = 1..14`.
   3. **Global Deep Learning (`global_neural.py` using `neuralforecast`):**
      - Train `NHITS` and/or `MLP` with `MQLoss(level=[80])` to produce calibrated P10 / P50 / P90 forecasts (Worst / Normal / Best case, matching `hw5` & `hw6`).
   4. **January 2027 Live Verifier (`verify_jan2027.py`) & Final Dashboard Notebook (`04_final_comparison_and_kpi.ipynb`):**
-     - Unified leaderboard table comparing all models (Track B + Track C) at article & topic levels.
-     - Final Newspaper Editorial Recommendation chart (Volume vs. Growth quadrant + Top-3 recommended article topics for Jan 2027).
+     - Unified leaderboard table comparing all models (Track B + Track C) across all motorsport series.
+     - Final Newspaper Editorial Recommendation chart (Volume vs. Growth quadrant + Top-3 recommended motorsport series for Jan 2027).
      - `verify_jan2027.py`: Re-fetches actual Jan 2027 pageviews from Wikimedia API and scores the frozen `results/live_jan2027/` forecasts.
 - **Definition of Done:** Working KPI engine, global ML/DL forecast Parquets, unified comparison notebook, and ready-to-run January 2027 verification script.
 
@@ -288,6 +270,6 @@ Assign one track per team member (**Thomas Langsteiner**, **Elias Schweighuber**
 | **Wikimedia API rate limits / 403 errors** | Scraper fails or gets throttled | Always pass a compliant `User-Agent` header (e.g., `MotorsportTISProject/1.0 (student-email)`), throttle requests, and cache raw JSON per article so reruns don't re-hit the API. |
 | **Bot traffic polluting interest** | Artificial spikes unrelated to readers | Query `agent=user` (never `all-agents`) in the Wikimedia REST API URL. |
 | **Extreme race-day spikes (heavy tails)** | High RMSE / distorted trend & variance | Apply `np.log1p(y)` transform during model training and `np.expm1(y_hat)` back-transform (clamped `>= 0`); report both RMSE and scale-robust metrics (MAE, MASE, sMAPE). |
-| **Wikipedia page redirects or new 2027 pages** | Missing or short history | Validate every title in `topics.yaml` against the API in Phase 0; prioritize established evergreen pages (teams, drivers, series, iconic races) over brand-new season pages. |
+| **Wikipedia page redirects or new 2027 pages** | Missing or short history | Validate every canonical series title in `topics.yaml` against the API in Phase 0; use established canonical series pages rather than ephemeral season pages. |
 | **Off-season flatness in Jan 2027** | No clear "Most Increased Topic" winner | Deliberately include January-active motorsport topics (`Dakar_Rally`, `WRC`, `Endurance_IMSA`, `Formula_E`) alongside `Formula_1`, `MotoGP`, `NASCAR`, and `IndyCar`. |
 | **Data leakage in exogenous / lag features** | Inflated backtest accuracy | Strictly compute all rolling/lag features using data `<= cutoff`, and only use *known-in-advance* calendar/scheduled-race dates as future exogenous features. |
