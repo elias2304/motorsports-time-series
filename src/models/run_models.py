@@ -48,7 +48,7 @@ def run_ml(train, calendar, hist_cols, h=31):
         target_transforms=[GlobalSklearnTransformer(
             FunctionTransformer(np.log1p, inverse_func=np.expm1))],
     )
-    model.fit(data)
+    model.fit(data, static_features=[])
 
     preds = model.predict(h=h, X_df=future)
     preds[["ridge", "xgb"]] = preds[["ridge", "xgb"]].clip(lower=0)
@@ -70,7 +70,9 @@ def run_stats(train, calendar, hist_cols, h=31, season_length=7):
         n_jobs=-1,
     )
     sf.fit(train[KEYS + ["y"]])
-    preds = sf.predict(h=h).reset_index()
+    preds = sf.predict(h=h)
+    if "unique_id" not in preds.columns:
+        preds = preds.reset_index()
 
     model_cols = [c for c in preds.columns if c not in KEYS]
     preds = preds.rename(columns={
@@ -85,20 +87,35 @@ def run_stats(train, calendar, hist_cols, h=31, season_length=7):
 
 
 
-def run_neural(train, calendar, hist_cols, h=31, futr_cols=(), max_steps=300,input_size=84):
+def run_neural(train, calendar, hist_cols, h=31, futr_cols=(), max_steps=300, input_size=84):
     """Fit MLP, NHITS, and KAN on log1p pageviews, return expm1 forecasts."""
     futr_cols = list(futr_cols)
-    cutoff = train["ds"].max()
+
+    train_df = train.copy()
+    train_df["ds"] = pd.to_datetime(train_df["ds"])
+
+    cal_df = calendar.copy()
+    cal_df["ds"] = pd.to_datetime(cal_df["ds"])
+
+    cutoff = train_df["ds"].max()
     horizon_end = cutoff + pd.Timedelta(days=h)
 
-    y_df = train[KEYS + ["y"]].copy()
+    y_df = train_df[KEYS + ["y"]].copy()
     y_df["y"] = np.log1p(y_df["y"].clip(lower=0))
 
-    # NeuralForecast expects future rows covering the forecast horizon
-    futr_df = calendar.loc[
-        (calendar["ds"] > cutoff) & (calendar["ds"] <= horizon_end),
+    if futr_cols:
+        cal_features = cal_df[KEYS + futr_cols].drop_duplicates(subset=KEYS)
+        y_df = y_df.merge(cal_features, on=KEYS, how="left", validate="one_to_one")
+        y_df[futr_cols] = y_df[futr_cols].fillna(0)
+
+    futr_df = cal_df.loc[
+        (cal_df["ds"] > cutoff) & (cal_df["ds"] <= horizon_end),
         KEYS + futr_cols,
     ].copy()
+    if futr_cols:
+        futr_df[futr_cols] = futr_df[futr_cols].fillna(0)
+
+    decay_steps = max(1, int(max_steps) // 3)
 
     nf = NeuralForecast(
         models=[
@@ -108,7 +125,13 @@ def run_neural(train, calendar, hist_cols, h=31, futr_cols=(), max_steps=300,inp
         ],
         freq="D",
     )
+
+    for m in nf.models:
+        if getattr(m, "lr_decay_steps", None) is not None and not isinstance(m.lr_decay_steps, int):
+            m.lr_decay_steps = decay_steps
+
     nf.fit(df=y_df)
+    
     preds = nf.predict(futr_df=futr_df).reset_index()
 
     for col in ["MLP", "NHITS", "KAN"]:

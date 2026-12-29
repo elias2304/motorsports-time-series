@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import numpy as np
 import pandas as pd
-from chronos import Chronos2Pipeline
+#from chronos import Chronos2Pipeline
 from sktime.forecasting.moirai2 import Moirai2Forecaster
 from timesfm3 import ModelConfig, TimesFM3Evaluator
 

@@ -4,10 +4,11 @@ version = "0.1.0"
 requires-python = ">=3.14,<3.15"
 dependencies = [
     "beautifulsoup4>=4.15.0",
-    "chronos>=0.3",
+    "chronos-forecasting>=2.0",
     "holidays>=0.111",
     "ipykernel>=7.4.0",
     "lxml>=6.2.1",
+    "matplotlib>=3.11.2",
     "mlforecast>=1.0.2",
     "neuralforecast>=3.4.1",
     "notebook>=7.7.0",
