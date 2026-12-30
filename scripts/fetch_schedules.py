@@ -254,9 +254,70 @@ def parse_date_range(
 def _is_flagship(event_name: str, circuit_text: str, keywords: list[str]) -> int:
     combined = f"{event_name} {circuit_text}".lower()
     for kw in keywords:
-        if kw.lower() in combined:
+        pat = rf"(?<!\w){re.escape(kw.lower())}(?!\w)"
+        if re.search(pat, combined):
             return 1
     return 0
+
+
+_BANNER_STOP_KEYWORDS = (
+    "cancel",
+    "postpon",
+    "unscheduled",
+    "not held",
+    "dropped",
+    "replaced",
+    "sources:",
+    "references",
+)
+
+_NON_RACE_ROW_KEYWORDS = (
+    "cancelled",
+    "canceled",
+    "postponed",
+    "pre-season test",
+    "official test",
+    "prologue",
+    "duel at daytona",
+    "bluegreen vacations duel",
+    "all-star open",
+    "all star open",
+    "all-star race",
+    "all star race",
+)
+
+_CITY_TO_COUNTRY_FALLBACK: dict[str, str] = {
+    "barcelona": "Spain",
+    "montmeló": "Spain",
+    "montmelo": "Spain",
+    "valencia": "Spain",
+    "jerez": "Spain",
+    "aragon": "Spain",
+    "aragón": "Spain",
+    "monza": "Italy",
+    "imola": "Italy",
+    "misano": "Italy",
+    "mugello": "Italy",
+    "silverstone": "United Kingdom",
+    "donington": "United Kingdom",
+    "brands hatch": "United Kingdom",
+    "spa-francorchamps": "Belgium",
+    "le mans": "France",
+    "suzuka": "Japan",
+    "fuji": "Japan",
+    "motegi": "Japan",
+    "phillip island": "Australia",
+    "bathurst": "Australia",
+    "adelaide": "Australia",
+}
+
+
+def _infer_country_from_text(text: str) -> str:
+    low = text.lower()
+    for token, country in _CITY_TO_COUNTRY_FALLBACK.items():
+        if re.search(rf"(?<!\w){re.escape(token)}(?!\w)", low):
+            return country
+    return ""
 
 
 def _score_calendar_table(headers: list[str], heading: str) -> tuple[int, dict[str, int]]:
@@ -270,25 +331,43 @@ def _score_calendar_table(headers: list[str], heading: str) -> tuple[int, dict[s
         return -1, {}
 
     cols: dict[str, int] = {}
+    race_col_fallback: int | None = None
     for idx, h in enumerate(h_low):
         if ("start date" in h or h == "race 1") and "start_date" not in cols:
             cols["start_date"] = idx
         elif ("finish date" in h or "end date" in h or h == "race 2") and "end_date" not in cols:
             cols["end_date"] = idx
-        elif ("feature" in h and ("date" in h or "race" in h)):
+        elif ("feature" in h and ("date" in h or "race" in h)) and "winner" not in h and "winning" not in h:
             cols.setdefault("feature_date", idx)
-        elif ("sprint" in h and ("date" in h or "race" in h)):
+        elif ("sprint" in h and ("date" in h or "race" in h)) and "winner" not in h and "winning" not in h:
             cols.setdefault("sprint_date", idx)
         elif "date" in h and "date" not in cols:
             cols["date"] = idx
         elif h in ("round", "rd", "rd.", "no.", "no", "r", "rnd", "rnd.") and "round" not in cols:
             cols["round"] = idx
-        elif any(k in h for k in ("grand prix", "e-prix", "eprix", "event", "race", "rally")) and "winner" not in h and "winning" not in h and "date" not in h and "event" not in cols:
+        elif (
+            any(k in h for k in ("grand prix", "e-prix", "eprix", "event", "rally", "race name", "race title"))
+            and "winner" not in h
+            and "winning" not in h
+            and "date" not in h
+            and "event" not in cols
+        ):
             cols["event"] = idx
+        elif (
+            "race" in h
+            and "winner" not in h
+            and "winning" not in h
+            and "date" not in h
+            and race_col_fallback is None
+        ):
+            race_col_fallback = idx
         elif any(k in h for k in ("circuit", "track", "venue", "location", "host", "city", "base")) and "circuit" not in cols:
             cols["circuit"] = idx
         elif any(k in h for k in ("country", "nation")) and "country" not in cols:
             cols["country"] = idx
+
+    if "event" not in cols and race_col_fallback is not None:
+        cols["event"] = race_col_fallback
 
     has_date = ("date" in cols) or ("start_date" in cols) or ("feature_date" in cols)
     has_id = ("round" in cols) or ("event" in cols) or ("circuit" in cols)
@@ -362,12 +441,15 @@ def parse_wikipedia_season_html(
         for row in grid[header_rows:]:
             if len(row) < 2:
                 continue
-            # Skip full-row banners (e.g. "Cancelled races", "Sources:")
+            # Handle full-row section banners: stop parsing when hitting a Cancelled/Sources footer section
             unique_texts = {c[0] for c in row if c[0]}
             if len(unique_texts) <= 1:
+                banner_text = next(iter(unique_texts), "").lower()
+                if any(k in banner_text for k in _BANNER_STOP_KEYWORDS):
+                    break
                 continue
             row_joined = " ".join(c[0] for c in row).lower()
-            if any(k in row_joined for k in ("cancelled", "canceled", "postponed", "pre-season test", "official test")):
+            if any(k in row_joined for k in _NON_RACE_ROW_KEYWORDS):
                 continue
 
             # Parse dates
@@ -414,10 +496,15 @@ def parse_wikipedia_season_html(
             # Event name & circuit
             event_name = row[cols["event"]][0] if ("event" in cols and cols["event"] < len(row)) else ""
             circuit_text = row[cols["circuit"]][0] if ("circuit" in cols and cols["circuit"] < len(row)) else ""
+            if event_name.isdigit():
+                event_name = ""
             if not event_name:
                 event_name = circuit_text or f"Round {round_val}"
+            # Exclude non-championship Clash exhibition races (e.g. NASCAR Busch Light / Cook Out Clash)
+            if re.search(r"\bclash\b", event_name.lower()):
+                continue
 
-            # Country extraction: prefer explicit country column, then flag icon across row, then default_country
+            # Country extraction: prefer explicit country column, then flag icon across row, then default_country, then city fallback
             country = ""
             if "country" in cols and cols["country"] < len(row):
                 country = row[cols["country"]][0]
@@ -436,6 +523,8 @@ def parse_wikipedia_season_html(
                         break
             if not country:
                 country = default_country
+            if not country:
+                country = _infer_country_from_text(f"{event_name} {circuit_text}")
 
             events.append(
                 {

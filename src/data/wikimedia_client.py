@@ -186,9 +186,11 @@ class WikimediaClient:
             batch = unique_titles[i : i + batch_size]
             joined = "|".join(batch)
 
-            # Query 1: redirects + categories + intro extract
-            cat_data = self.mw_query(
-                {
+            # Query 1: redirects + categories + intro extract (follow MediaWiki continue tokens)
+            pages_by_title: dict[str, dict[str, Any]] = {}
+            cat_cont: dict[str, Any] = {}
+            while True:
+                cat_params: dict[str, Any] = {
                     "titles": joined,
                     "redirects": "1",
                     "prop": "categories|extracts",
@@ -198,40 +200,68 @@ class WikimediaClient:
                     "explaintext": "1",
                     "exsentences": "3",
                     "exlimit": "max",
-                },
-                namespace="meta_cats",
-            )
-            # Query 2: langlinks (international reach proxy)
-            ll_data = self.mw_query(
-                {
+                    **cat_cont,
+                }
+                cat_data = self.mw_query(cat_params, namespace="meta_cats")
+                for page in cat_data.get("query", {}).get("pages", []):
+                    t = page.get("title", "")
+                    if not t or page.get("missing"):
+                        continue
+                    entry = pages_by_title.setdefault(
+                        t,
+                        {"categories": [], "_cat_seen": set(), "extract": ""},
+                    )
+                    for c in page.get("categories", []):
+                        cname = c["title"].removeprefix("Category:")
+                        if cname not in entry["_cat_seen"]:
+                            entry["_cat_seen"].add(cname)
+                            entry["categories"].append(cname)
+                    if not entry["extract"] and page.get("extract"):
+                        entry["extract"] = page["extract"]
+                cont = cat_data.get("continue")
+                if not cont:
+                    break
+                cat_cont = {k: str(v) for k, v in cont.items()}
+
+            # Query 2: langlinks (international reach proxy; follow MediaWiki continue tokens)
+            ll_by_title: dict[str, list[str]] = {}
+            ll_seen_by_title: dict[str, set[str]] = {}
+            ll_cont: dict[str, Any] = {}
+            while True:
+                ll_params: dict[str, Any] = {
                     "titles": joined,
                     "redirects": "1",
                     "prop": "langlinks",
                     "lllimit": "max",
-                },
-                namespace="meta_ll",
-            )
+                    **ll_cont,
+                }
+                ll_data = self.mw_query(ll_params, namespace="meta_ll")
+                for page in ll_data.get("query", {}).get("pages", []):
+                    t = page.get("title", "")
+                    if not t:
+                        continue
+                    langs = ll_by_title.setdefault(t, [])
+                    seen = ll_seen_by_title.setdefault(t, set())
+                    for ll in page.get("langlinks", []):
+                        code = ll["lang"]
+                        if code not in seen:
+                            seen.add(code)
+                            langs.append(code)
+                cont = ll_data.get("continue")
+                if not cont:
+                    break
+                ll_cont = {k: str(v) for k, v in cont.items()}
 
-            ll_by_title: dict[str, list[str]] = {}
-            for page in ll_data.get("query", {}).get("pages", []):
-                t = page.get("title", "")
-                langs = [ll["lang"] for ll in page.get("langlinks", [])]
-                ll_by_title[t] = langs
-
-            for page in cat_data.get("query", {}).get("pages", []):
-                t = page.get("title", "")
-                if not t or page.get("missing"):
-                    continue
-                cats = [c["title"].removeprefix("Category:") for c in page.get("categories", [])]
+            for t, entry in pages_by_title.items():
                 langs = ll_by_title.get(t, [])
                 results[t] = {
                     "title": t,
                     "article_slug": t.replace(" ", "_"),
                     "missing": False,
-                    "categories": cats,
+                    "categories": entry["categories"],
                     "langlinks": langs,
                     "langlink_count": len(langs),
-                    "extract": page.get("extract", ""),
+                    "extract": entry["extract"],
                 }
 
         return results

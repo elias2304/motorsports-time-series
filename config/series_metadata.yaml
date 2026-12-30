@@ -43,7 +43,7 @@ series:
     default_country: ""
     weekend_lead_days: 2
     flagship_keywords:
-      - "Le Mans"
+      - "24 Hours of Le Mans"
 
   NASCAR_Cup_Series:
     discipline: stock_car
@@ -117,6 +117,7 @@ series:
       - "24 Hours of Daytona"
       - "Rolex 24"
       - "12 Hours of Sebring"
+      - "Twelve Hours of Sebring"
       - "Petit Le Mans"
 
   Super_GT:
@@ -144,6 +145,7 @@ series:
     flagship_keywords:
       - "Bathurst 1000"
       - "Adelaide 500"
+      - "Adelaide Grand Final"
 
   Superbike_World_Championship:
     discipline: motorcycle
@@ -171,6 +173,7 @@ series:
     flagship_keywords:
       - "Norisring"
       - "Hockenheim"
+      - "Hockenheimring"
       - "Nürburgring"
 
   FIA_Formula_2_Championship:
@@ -198,7 +201,6 @@ series:
     weekend_lead_days: 1
     flagship_keywords:
       - "Suzuka"
-      - "Fuji"
 
   FIA_Formula_3_Championship:
     discipline: open_wheel
@@ -224,9 +226,8 @@ series:
     default_country: "United Kingdom"
     weekend_lead_days: 1
     flagship_keywords:
-      - "Brands Hatch"
+      - "Brands Hatch (Grand Prix"
       - "Silverstone"
-      - "Donington"
 
   GT_World_Challenge_Europe:
     discipline: endurance_gt
@@ -242,7 +243,7 @@ series:
     weekend_lead_days: 2
     flagship_keywords:
       - "24 Hours of Spa"
-      - "Spa"
+      - "Spa-Francorchamps"
 
   ARCA_Menards_Series:
     discipline: stock_car

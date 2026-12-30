@@ -11,6 +11,8 @@ import argparse
 import csv
 import datetime as dt
 import math
+import re
+import statistics
 from pathlib import Path
 from typing import Any
 
@@ -40,28 +42,40 @@ AMERICAS_COUNTRIES = {
 ASIA_OCEANIA_COUNTRIES = {
     "japan", "australia", "new zealand", "china", "singapore", "malaysia",
     "thailand", "indonesia", "india", "south korea", "korea", "vietnam",
-    "macau", "taiwan", "philippines",
+    "macau", "taiwan", "philippines", "kazakhstan",
+    # Australian states/territories appearing in Wikipedia Supercars tables
+    "new south wales", "victoria", "queensland", "tasmania",
+    "northern territory", "south australia", "western australia",
+    # Japanese prefectures appearing in Wikipedia Super GT / Super Formula tables
+    "prefecture", "shizuoka", "mie", "okayama", "miyagi", "tochigi", "ōita", "oita",
 }
 EUROPE_AFRICA_ME_COUNTRIES = {
-    "united kingdom", "great britain", "england", "scotland", "wales",
+    "united kingdom", "uk", "great britain", "england", "scotland", "wales",
     "germany", "france", "italy", "spain", "portugal", "belgium",
     "netherlands", "austria", "switzerland", "monaco", "hungary",
     "czech republic", "czechia", "poland", "sweden", "finland", "norway",
     "denmark", "estonia", "latvia", "croatia", "greece", "turkey",
     "azerbaijan", "bahrain", "saudi arabia", "qatar", "united arab emirates",
     "uae", "abu dhabi", "south africa", "kenya", "morocco", "san marino",
+    # Regional flag labels appearing in Wikipedia MotoGP / WSBK / WRC tables
+    "aragon", "catalonia", "emilia-romagna", "valencian community", "europe",
 }
+
+
+def _matches_any_token(text: str, tokens: set[str]) -> bool:
+    return any(re.search(rf"(?<!\w){re.escape(tok)}(?!\w)", text) for tok in tokens)
 
 
 def country_to_utc_bucket(country: str, default_market: str = "") -> int:
     """Map host country to UTC bucket: -1 Americas, 0 Europe/Africa/ME, +1 Asia/Oceania."""
     c = country.strip().lower()
     if c:
-        if any(tok in c for tok in AMERICAS_COUNTRIES):
+        if _matches_any_token(c, AMERICAS_COUNTRIES):
             return -1
-        if any(tok in c for tok in ASIA_OCEANIA_COUNTRIES):
+        # Check Asia/Oceania before Europe so 'New South Wales' maps to Australia (+1), not Wales (0)
+        if _matches_any_token(c, ASIA_OCEANIA_COUNTRIES):
             return 1
-        if any(tok in c for tok in EUROPE_AFRICA_ME_COUNTRIES):
+        if _matches_any_token(c, EUROPE_AFRICA_ME_COUNTRIES):
             return 0
     m = default_market.upper()
     if m == "US":
@@ -356,49 +370,66 @@ def build_events_calendar(
             by_season.setdefault(ev["season"], []).append(ev)
 
         all_race_dates: list[dt.date] = []
+        post_race_buckets: list[tuple[dt.date, int]] = []
 
         for _season, sev_list in sorted(by_season.items()):
             sev_list.sort(key=lambda x: x["race_date"])
-            total_rounds = len(sev_list)
-            if total_rounds == 0:
+            if not sev_list:
                 continue
 
-            # Precompute weekend spans for each round
-            round_spans: list[tuple[dt.date, dt.date, dict[str, Any]]] = []
-            for idx_r, ev in enumerate(sev_list):
-                r_date: dt.date = ev["race_date"]
-                s_date: dt.date = ev["start_date"]
-                w_start = min(s_date, r_date - dt.timedelta(days=lead_days))
-                w_end = r_date
-                round_spans.append((w_start, w_end, ev))
+            # Group consecutive-day double-headers (<=2 days apart) into a single logical race meeting
+            meetings: list[list[dict[str, Any]]] = []
+            for ev in sev_list:
+                if not meetings or (ev["race_date"] - meetings[-1][-1]["race_date"]).days > 2:
+                    meetings.append([ev])
+                else:
+                    meetings[-1].append(ev)
+
+            total_meetings = len(meetings)
+            # Precompute meeting spans: (w_start, w_end, first_race_date, last_race_date)
+            meeting_spans: list[tuple[dt.date, dt.date, dt.date, dt.date]] = []
+
+            for idx_m, m_evs in enumerate(meetings):
+                first_r: dt.date = m_evs[0]["race_date"]
+                last_r: dt.date = m_evs[-1]["race_date"]
+                first_s: dt.date = min(ev["start_date"] for ev in m_evs)
+                w_start = min(first_s, first_r - dt.timedelta(days=lead_days))
+                w_end = last_r
+                meeting_spans.append((w_start, w_end, first_r, last_r))
 
                 # Determine race days and duration
-                if discipline == "rally" and s_date < r_date:
-                    cur = s_date
-                    while cur <= r_date:
+                span_days = (last_r - first_s).days + 1
+                if discipline == "rally" and first_s < last_r:
+                    cur = first_s
+                    while cur <= last_r:
                         if cur in date_to_idx:
                             is_race_day[date_to_idx[cur]] = 1
                         all_race_dates.append(cur)
                         cur += dt.timedelta(days=1)
-                    dur = min(4, max(1, (r_date - s_date).days + 1))
+                    dur = min(4, max(1, span_days))
                 else:
-                    if r_date in date_to_idx:
-                        is_race_day[date_to_idx[r_date]] = 1
-                    all_race_dates.append(r_date)
-                    span_days = (r_date - s_date).days + 1
-                    dur = min(4, max(1, span_days)) if span_days > 1 else 1
+                    for ev in m_evs:
+                        r_date: dt.date = ev["race_date"]
+                        if r_date in date_to_idx:
+                            is_race_day[date_to_idx[r_date]] = 1
+                        all_race_dates.append(r_date)
+                    if len(m_evs) > 1:
+                        dur = min(4, max(len(m_evs), span_days))
+                    else:
+                        dur = min(4, max(1, span_days)) if span_days > 1 else 1
 
-                # Consecutive race week check (within 8 days of previous round's race_date)
+                # Consecutive race week check: back-to-back race weeks (3..9 days from previous meeting),
+                # never triggered by consecutive days within the same double-header meeting.
                 consec_flag = 0
-                if idx_r > 0:
-                    gap_days = (r_date - sev_list[idx_r - 1]["race_date"]).days
-                    if 1 <= gap_days <= 8:
+                if idx_m > 0:
+                    gap_days = (first_r - meetings[idx_m - 1][-1]["race_date"]).days
+                    if 3 <= gap_days <= 9:
                         consec_flag = 1
 
-                bucket_val = country_to_utc_bucket(ev["country"], primary_market)
-                opener_flag = 1 if idx_r == 0 else 0
-                finale_flag = 1 if idx_r == total_rounds - 1 else 0
-                flagship_flag = int(ev["is_flagship"])
+                bucket_val = country_to_utc_bucket(m_evs[-1]["country"], primary_market)
+                opener_flag = 1 if idx_m == 0 else 0
+                finale_flag = 1 if idx_m == total_meetings - 1 else 0
+                flagship_flag = 1 if any(int(ev["is_flagship"]) for ev in m_evs) else 0
 
                 cur = w_start
                 while cur <= w_end:
@@ -413,28 +444,47 @@ def build_events_calendar(
                         utc_bucket[di] = bucket_val
                     cur += dt.timedelta(days=1)
 
-            # In-season and season_progress (excluding >21-day summer breaks)
-            season_start = round_spans[0][0]
-            season_end = round_spans[-1][1]
+                # Propagate host timezone bucket onto the post-race day (e.g. Monday UTC spillover for Americas)
+                post_race_buckets.append((w_end + dt.timedelta(days=1), bucket_val))
+
+            # In-season and season_progress (series-adaptive mid-season break threshold)
+            inter_gaps = [
+                (meeting_spans[i][2] - meeting_spans[i - 1][3]).days
+                for i in range(1, total_meetings)
+            ]
+            if inter_gaps:
+                med_gap = statistics.median(inter_gaps)
+                break_threshold = max(27, int(round(1.75 * med_gap)))
+            else:
+                break_threshold = 27
+
+            season_start = meeting_spans[0][0]
+            season_end = meeting_spans[-1][1]
             cur = max(start, season_start)
             stop = min(end, season_end)
-            # Pointer to track current/latest round
-            r_ptr = 0
+            m_ptr = 0
             while cur <= stop:
-                while r_ptr + 1 < total_rounds and cur >= round_spans[r_ptr + 1][0]:
-                    r_ptr += 1
+                while m_ptr + 1 < total_meetings and cur >= meeting_spans[m_ptr + 1][0]:
+                    m_ptr += 1
                 di = date_to_idx[cur]
                 in_break = False
-                if r_ptr + 1 < total_rounds:
-                    prev_race = round_spans[r_ptr][1]
-                    next_start = round_spans[r_ptr + 1][0]
-                    next_race = round_spans[r_ptr + 1][1]
-                    if (next_race - prev_race).days > 21 and prev_race < cur < next_start:
+                if m_ptr + 1 < total_meetings:
+                    prev_last_race = meeting_spans[m_ptr][3]
+                    next_start = meeting_spans[m_ptr + 1][0]
+                    next_first_race = meeting_spans[m_ptr + 1][2]
+                    if (next_first_race - prev_last_race).days > break_threshold and prev_last_race < cur < next_start:
                         in_break = True
                 if not in_break:
                     is_in_season[di] = 1
-                    season_progress[di] = float(r_ptr + 1) / float(total_rounds)
+                    season_progress[di] = float(m_ptr + 1) / float(total_meetings)
                 cur += dt.timedelta(days=1)
+
+        # Apply host UTC shift bucket on post-race days (without overwriting an active race weekend)
+        for post_d, bucket_val in post_race_buckets:
+            if post_d in date_to_idx:
+                di = date_to_idx[post_d]
+                if is_race_weekend[di] == 0:
+                    utc_bucket[di] = bucket_val
 
         # Compute days_to_next_event, days_since_last_event, is_post_race_day
         sorted_rd = sorted(set(all_race_dates))
